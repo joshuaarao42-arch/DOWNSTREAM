@@ -1,6 +1,6 @@
 # DOWNSTREAM: All-In-One Video Downloader
 
-Download videos and audio from **YouTube, TikTok, Facebook and Instagram Reels**.
+Download videos and audio from **TikTok, Facebook and Instagram Reels**.
 Built to run entirely on **Vercel**: a FastAPI function (yt-dlp + ffmpeg) under `/api`
 and a static TypeScript frontend served from Vercel's CDN.
 
@@ -8,7 +8,7 @@ and a static TypeScript frontend served from Vercel's CDN.
 downstream/
 ├── app/                 FastAPI app (Vercel detects app/main.py)
 │   ├── main.py          routes: /api/health, /api/inspect, /api/download
-│   ├── downloader.py    yt-dlp inspect + streaming download, ffmpeg/deno discovery
+│   ├── downloader.py    yt-dlp inspect + streaming download, ffmpeg discovery
 │   ├── security.py      SSRF allowlist, short-link resolver, rate limiter
 │   ├── models.py        Pydantic models
 │   └── config.py        environment settings
@@ -17,7 +17,7 @@ downstream/
 │   └── dist/app.js      compiled frontend (committed; no Node build needed)
 ├── web/                 TypeScript source → public/dist (only for editing)
 ├── tests/               pytest suite (runs offline)
-├── requirements.txt     Python deps; ffmpeg and Deno come from pip, no system installs
+├── requirements.txt     Python deps; ffmpeg comes from pip, no system installs
 └── vercel.json          function duration, headers
 ```
 
@@ -34,7 +34,7 @@ downstream/
 2. On vercel.com: **Add New → Project → Import** the repo. Leave every setting as detected
    (Framework: FastAPI, Root Directory: `./`). Click **Deploy**.
 3. Open `https://<your-project>.vercel.app/api/health`. You should see
-   `"status":"ok"`, `"ffmpeg":true` and `"deno":true`. Then open the site itself.
+   `"status":"ok"` and `"ffmpeg":true`. Then open the site itself.
 
 Or from a terminal: `npm i -g vercel && vercel --prod` inside the folder.
 
@@ -53,7 +53,7 @@ Vercel Functions don't keep memory or files between requests, so a download happ
 |---|---|---|
 | POST | `/api/inspect` `{url}` | Title, thumbnail, uploader, duration, platform, available formats |
 | POST | `/api/download` `{url, format}` | Streamed progress + file. `format`: `1080p` `720p` `480p` `best` `mp3` `m4a` |
-| GET | `/api/health` | yt-dlp version, ffmpeg/deno present, cookies configured |
+| GET | `/api/health` | yt-dlp version, ffmpeg present, cookies configured |
 | GET | `/api/docs` | Interactive API docs |
 
 ## Limits on Vercel (and how to raise them)
@@ -78,7 +78,6 @@ Set in **Vercel → Project → Settings → Environment Variables**, then redep
 | Variable | Default | Meaning |
 |---|---|---|
 | `YTDLP_COOKIES_B64` | (empty) | Base64 of a `cookies.txt` file (see below) |
-| `DENO_VERSION` | 2.9.8 | Deno release downloaded at runtime for YouTube |
 | `YTDLP_PROXY` | (empty) | Outbound proxy for yt-dlp, e.g. `socks5://user:pass@host:1080` |
 | `RATE_INSPECT` / `RATE_DOWNLOAD` | 20 / 8 | Requests per minute per IP (per instance) |
 | `ALLOWED_ORIGINS` | `*` | CORS; only matters if another site calls this API |
@@ -86,24 +85,20 @@ Set in **Vercel → Project → Settings → Environment Variables**, then redep
 
 ## Troubleshooting
 
-- **YouTube says "Sign in to confirm you're not a bot", or Instagram keeps failing.**
-  These platforms often block cloud servers (Vercel runs on AWS). Give yt-dlp browser cookies:
-  1. In a browser where you're logged in, export cookies for youtube.com / instagram.com
+- **Instagram or Facebook keeps failing ("login required", rate limits).**
+  These platforms often limit cloud servers (Vercel runs on AWS). Give yt-dlp browser cookies:
+  1. In a browser where you're logged in, export cookies for instagram.com / facebook.com
      with an extension like "Get cookies.txt LOCALLY" (use a spare account).
   2. Base64 it: `base64 -w0 cookies.txt` (macOS: `base64 -i cookies.txt`; Windows PowerShell:
      `[Convert]::ToBase64String([IO.File]::ReadAllBytes("cookies.txt"))`).
   3. Paste the result into `YTDLP_COOKIES_B64` on Vercel and redeploy. `/api/health` will show `"cookies":true`.
-- **`"deno":false` in /api/health.** Vercel's Python bundle drops pip-installed programs, so the
-  server downloads the official Deno release (about 40 MB) into `/tmp` the first time an instance
-  needs it. If this shows `false`, the download failed; check the function logs. Pin another
-  version with the `DENO_VERSION` environment variable.
 - **A platform suddenly breaks.** Redeploy (with build cache cleared) to pull the newest yt-dlp.
 - **Download fails near the end of long videos.** It hit the 300 s limit. Use a lower quality,
   or raise the limits on Vercel Pro (see above).
 
 ## Run locally
 
-Needs Python 3.10+. ffmpeg and Deno install through pip.
+Needs Python 3.10+. ffmpeg installs through pip.
 
 ```bash
 python -m venv .venv

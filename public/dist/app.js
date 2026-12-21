@@ -2,9 +2,8 @@
 const API = (window.DOWNSTREAM_CONFIG?.apiBase || "").replace(/\/+$/, "");
 const HISTORY_KEY = "downstream.history";
 const HISTORY_MAX = 5;
-const PLATFORM_LABEL = { youtube: "YouTube", tiktok: "TikTok", facebook: "Facebook", instagram: "Instagram" };
+const PLATFORM_LABEL = { tiktok: "TikTok", facebook: "Facebook", instagram: "Instagram" };
 const PLATFORM_HOSTS = [
-    ["youtube.com", "youtube"], ["youtu.be", "youtube"], ["youtube-nocookie.com", "youtube"],
     ["tiktok.com", "tiktok"], ["facebook.com", "facebook"], ["fb.watch", "facebook"], ["fb.com", "facebook"],
     ["instagram.com", "instagram"],
 ];
@@ -125,7 +124,7 @@ function validateUrl(raw) {
         return { ok: false, error: "That link isn't allowed." };
     const platform = detectPlatform(v);
     if (!platform)
-        return { ok: false, error: "Only YouTube, TikTok, Facebook and Instagram links are supported." };
+        return { ok: false, error: "Only TikTok, Facebook and Instagram links are supported." };
     const path = u.pathname.replace(/\/+$/, "");
     if (!path && !u.search)
         return { ok: false, error: `Paste a link to a specific ${PLATFORM_LABEL[platform]} video, not the home page.` };

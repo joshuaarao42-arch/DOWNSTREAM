@@ -48,9 +48,8 @@ RATE_DOWNLOAD = _int("RATE_DOWNLOAD", 8)
 TRUST_PROXY = _bool("TRUST_PROXY", True)
 
 # Cookies for yt-dlp: either a file path, the Netscape cookies.txt text itself,
-# or base64 of it in YTDLP_COOKIES_B64. Helps with YouTube bot checks / Instagram.
+# or base64 of it in YTDLP_COOKIES_B64. Helps with Instagram and Facebook login walls.
 YTDLP_COOKIES = os.getenv("YTDLP_COOKIES", "")
 YTDLP_COOKIES_B64 = os.getenv("YTDLP_COOKIES_B64", "")
 YTDLP_PROXY = os.getenv("YTDLP_PROXY", "")
-# Deno release fetched at runtime when no deno binary is bundled (Vercel).
-DENO_VERSION = os.getenv("DENO_VERSION", "2.9.8").lstrip("v")
+

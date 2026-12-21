@@ -15,9 +15,6 @@ from . import config
 
 # host suffix -> platform key
 ALLOWED_DOMAINS: dict[str, str] = {
-    "youtube.com": "youtube",
-    "youtu.be": "youtube",
-    "youtube-nocookie.com": "youtube",
     "tiktok.com": "tiktok",
     "facebook.com": "facebook",
     "fb.watch": "facebook",
@@ -26,7 +23,6 @@ ALLOWED_DOMAINS: dict[str, str] = {
 }
 
 PLATFORM_LABELS = {
-    "youtube": "YouTube",
     "tiktok": "TikTok",
     "facebook": "Facebook",
     "instagram": "Instagram",
@@ -85,7 +81,7 @@ def validate_url(raw: str) -> tuple[str, str]:
 
     platform = platform_for_host(host)
     if platform is None:
-        raise UnsafeURL("Only YouTube, TikTok, Facebook and Instagram links are supported.")
+        raise UnsafeURL("Only TikTok, Facebook and Instagram links are supported.")
 
     normalised = f"https://{host}{parts.path or '/'}"
     if parts.query:

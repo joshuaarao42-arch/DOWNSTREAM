@@ -45,18 +45,18 @@ def parse(body: bytes):
 
 @pytest.mark.parametrize("fmt,ext", [("720p", ".mp4"), ("best", ".mp4"), ("mp3", ".mp3"), ("m4a", ".m4a")])
 def test_stream_download(media_server, monkeypatch, fmt, ext):
-    info = {"id": "t1", "title": "Test: clip / ünï?", "extractor": "youtube", "extractor_key": "Youtube",
-            "webpage_url": "https://www.youtube.com/watch?v=t1", "original_url": "https://www.youtube.com/watch?v=t1",
+    info = {"id": "t1", "title": "Test: clip / ünï?", "extractor": "facebook", "extractor_key": "Facebook",
+            "webpage_url": "https://www.facebook.com/watch/?v=1", "original_url": "https://www.facebook.com/watch/?v=1",
             "duration": 3, "width": 1280, "height": 720,
             "formats": [
                 {"format_id": "136", "url": f"{media_server}/v.mp4", "ext": "mp4", "vcodec": "avc1", "acodec": "none",
                  "width": 1280, "height": 720, "protocol": "http"},
                 {"format_id": "140", "url": f"{media_server}/a.m4a", "ext": "m4a", "vcodec": "none",
                  "acodec": "mp4a.40.2", "protocol": "http"}]}
-    monkeypatch.setattr(downloader, "prepare_url", lambda u: (u, "youtube", "ua"))
+    monkeypatch.setattr(downloader, "prepare_url", lambda u: (u, "facebook", "ua"))
     monkeypatch.setattr(downloader, "_resolve_raw", lambda ydl, url: dict(info))
     with TestClient(app) as c:
-        r = c.post("/api/download", json={"url": "https://www.youtube.com/watch?v=t1", "format": fmt})
+        r = c.post("/api/download", json={"url": "https://www.facebook.com/watch/?v=1", "format": fmt})
         assert r.status_code == 200
         msgs, data = parse(r.content)
         head = msgs[-1]
@@ -72,7 +72,7 @@ def test_stream_error(monkeypatch):
         raise downloader.UserFacingError("This video is private.", 403)
     monkeypatch.setattr(downloader, "prepare_url", boom)
     with TestClient(app) as c:
-        r = c.post("/api/download", json={"url": "https://youtu.be/x", "format": "720p"})
+        r = c.post("/api/download", json={"url": "https://www.instagram.com/reel/abc/", "format": "720p"})
         msgs, _ = parse(r.content)
         assert msgs[-1] == {"type": "error", "detail": "This video is private."}
 

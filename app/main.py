@@ -1,7 +1,6 @@
 """DOWNSTREAM API: FastAPI entry point (Vercel detects `app` in app/main.py)."""
 from __future__ import annotations
 
-import asyncio
 import logging
 import shutil
 from contextlib import asynccontextmanager
@@ -12,7 +11,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, StreamingResponse
 
 from . import config
-from .downloader import UserFacingError, deno_path, download_stream, ffmpeg_path, inspect
+from .downloader import UserFacingError, download_stream, ffmpeg_path, inspect
 from .models import DownloadRequest, InspectRequest, InspectResponse
 from .security import UnsafeURL, client_ip, limiter, validate_url
 
@@ -23,8 +22,7 @@ log = logging.getLogger("downstream")
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
     config.DOWNLOAD_DIR.mkdir(parents=True, exist_ok=True)
-    log.info("DOWNSTREAM ready · yt-dlp %s · ffmpeg=%s · deno=%s",
-             yt_dlp.version.__version__, ffmpeg_path(), deno_path())
+    log.info("DOWNSTREAM ready · yt-dlp %s · ffmpeg=%s", yt_dlp.version.__version__, ffmpeg_path())
     yield
     shutil.rmtree(config.DOWNLOAD_DIR, ignore_errors=True)
 
@@ -60,10 +58,8 @@ async def _unsafe(_req: Request, exc: UnsafeURL):
 
 @app.get("/api/health")
 async def health():
-    # The page pings this on load, so a cold instance fetches Deno before the user hits Fetch.
-    deno = await asyncio.to_thread(deno_path, True)
     return {"status": "ok", "yt_dlp": yt_dlp.version.__version__,
-            "ffmpeg": bool(ffmpeg_path()), "deno": bool(deno),
+            "ffmpeg": bool(ffmpeg_path()),
             "cookies": bool(config.YTDLP_COOKIES or config.YTDLP_COOKIES_B64),
             "max_filesize_mb": config.MAX_FILESIZE_MB}
 

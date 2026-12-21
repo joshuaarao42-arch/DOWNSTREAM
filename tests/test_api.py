@@ -7,10 +7,8 @@ from app.security import UnsafeURL, validate_url
 
 
 @pytest.mark.parametrize("url,platform", [
-    ("https://www.youtube.com/watch?v=dQw4w9WgXcQ", "youtube"),
-    ("youtube.com/shorts/abcdefghijk", "youtube"),
-    ("https://youtu.be/dQw4w9WgXcQ", "youtube"),
-    ("https://m.youtube.com/watch?v=x", "youtube"),
+    ("tiktok.com/@user/video/123", "tiktok"),
+    ("https://m.facebook.com/reel/123", "facebook"),
     ("https://www.tiktok.com/@user/video/123", "tiktok"),
     ("https://vm.tiktok.com/ZMabc/", "tiktok"),
     ("https://www.facebook.com/watch/?v=1", "facebook"),
@@ -22,10 +20,12 @@ def test_allowed(url, platform):
 
 
 @pytest.mark.parametrize("url", [
-    "", "ftp://youtube.com/x", "https://evil.com/youtube.com", "https://youtube.com.evil.com/x",
-    "https://notyoutube.com/x", "http://127.0.0.1/x", "http://169.254.169.254/latest",
-    "https://user:pw@youtube.com/x", "https://youtube.com:8080/x", "https://localhost/x",
-    "https://www.youtube.com/watch?v=x y", "file:///etc/passwd", "https://" + "a" * 3000 + ".com",
+    "", "ftp://tiktok.com/x", "https://evil.com/tiktok.com", "https://tiktok.com.evil.com/x",
+    "https://nottiktok.com/x", "http://127.0.0.1/x", "http://169.254.169.254/latest",
+    "https://user:pw@tiktok.com/x", "https://tiktok.com:8080/x", "https://localhost/x",
+    "https://www.tiktok.com/@u/video/1 x", "file:///etc/passwd", "https://" + "a" * 3000 + ".com",
+    # YouTube is no longer supported
+    "https://www.youtube.com/watch?v=dQw4w9WgXcQ", "https://youtu.be/dQw4w9WgXcQ", "youtube.com/shorts/abc",
 ])
 def test_blocked(url):
     with pytest.raises(UnsafeURL):
@@ -64,7 +64,7 @@ def test_endpoints():
         assert c.get("/api/health").json()["status"] == "ok"
         r = c.post("/api/inspect", json={"url": "https://evil.example/video"})
         assert r.status_code == 400 and "supported" in r.json()["detail"]
-        assert c.post("/api/download", json={"url": "https://youtu.be/x", "format": "4k"}).status_code == 422
+        assert c.post("/api/download", json={"url": "https://vm.tiktok.com/x", "format": "4k"}).status_code == 422
         r = c.post("/api/download", json={"url": "https://evil.example/x", "format": "mp3"})
         assert r.status_code == 400
         assert c.get("/").status_code == 200

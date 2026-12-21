@@ -1,6 +1,6 @@
 /* DOWNSTREAM frontend · vanilla TypeScript (compiled to dist/app.js) */
 
-type Platform = "youtube" | "tiktok" | "facebook" | "instagram";
+type Platform = "tiktok" | "facebook" | "instagram";
 type FormatId = "1080p" | "720p" | "480p" | "best" | "mp3" | "m4a";
 
 interface FormatOption { id: FormatId; label: string; kind: "video" | "audio"; ext: string; available: boolean; est_size: number | null; }
@@ -24,9 +24,8 @@ const API = (window.DOWNSTREAM_CONFIG?.apiBase || "").replace(/\/+$/, "");
 const HISTORY_KEY = "downstream.history";
 const HISTORY_MAX = 5;
 
-const PLATFORM_LABEL: Record<Platform, string> = { youtube: "YouTube", tiktok: "TikTok", facebook: "Facebook", instagram: "Instagram" };
+const PLATFORM_LABEL: Record<Platform, string> = { tiktok: "TikTok", facebook: "Facebook", instagram: "Instagram" };
 const PLATFORM_HOSTS: Array<[string, Platform]> = [
-  ["youtube.com", "youtube"], ["youtu.be", "youtube"], ["youtube-nocookie.com", "youtube"],
   ["tiktok.com", "tiktok"], ["facebook.com", "facebook"], ["fb.watch", "facebook"], ["fb.com", "facebook"],
   ["instagram.com", "instagram"],
 ];
@@ -124,7 +123,7 @@ function validateUrl(raw: string): { ok: true; url: string; platform: Platform }
   if (!u) return { ok: false, error: "That doesn't look like a valid link." };
   if (u.username || u.password || (u.port && u.port !== "443" && u.port !== "80")) return { ok: false, error: "That link isn't allowed." };
   const platform = detectPlatform(v);
-  if (!platform) return { ok: false, error: "Only YouTube, TikTok, Facebook and Instagram links are supported." };
+  if (!platform) return { ok: false, error: "Only TikTok, Facebook and Instagram links are supported." };
   const path = u.pathname.replace(/\/+$/, "");
   if (!path && !u.search) return { ok: false, error: `Paste a link to a specific ${PLATFORM_LABEL[platform]} video, not the home page.` };
   if (platform === "instagram" && !/\/(reels?|p|tv|stories)\//i.test(u.pathname + "/"))
