@@ -24,7 +24,7 @@ def test_allowed(url, platform):
     "https://nottiktok.com/x", "http://127.0.0.1/x", "http://169.254.169.254/latest",
     "https://user:pw@tiktok.com/x", "https://tiktok.com:8080/x", "https://localhost/x",
     "https://www.tiktok.com/@u/video/1 x", "file:///etc/passwd", "https://" + "a" * 3000 + ".com",
-    # YouTube is no longer supported
+
     "https://www.youtube.com/watch?v=dQw4w9WgXcQ", "https://youtu.be/dQw4w9WgXcQ", "youtube.com/shorts/abc",
 ])
 def test_blocked(url):

@@ -12,10 +12,9 @@ downstream/
 │   ├── security.py      SSRF allowlist, short-link resolver, rate limiter
 │   ├── models.py        Pydantic models
 │   └── config.py        environment settings
-├── public/              static site served by Vercel's CDN
-│   ├── index.html, styles.css, config.js, favicon.svg, assets/
-│   └── dist/app.js      compiled frontend (committed; no Node build needed)
-├── web/                 TypeScript source → public/dist (only for editing)
+├── public/              minified site served by Vercel's CDN (generated, committed)
+├── web/                 readable frontend source: index.html, styles.css, src/app.ts
+│   └── build.mjs        builds and minifies web/ → public/
 ├── tests/               pytest suite (runs offline)
 ├── requirements.txt     Python deps; ffmpeg comes from pip, no system installs
 └── vercel.json          function duration, headers
@@ -108,7 +107,8 @@ uvicorn app.main:app --reload --port 8000
 # open http://localhost:8000
 ```
 
-Editing the frontend? `cd web && npm install && npm run build` (writes `public/dist/app.js`).
+Editing the frontend? Change the files in `web/`, then run `cd web && npm install && npm run build`.
+That writes the minified site into `public/`; commit both folders. Vercel serves `public/` as is.
 
 Tests: `pip install -r requirements-dev.txt && pytest -q`
 

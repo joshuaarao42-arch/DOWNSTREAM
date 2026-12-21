@@ -1,13 +1,15 @@
 {
   "name": "downstream-web",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "private": true,
-  "description": "TypeScript source for public/dist/app.js. The compiled file is committed, so Vercel needs no Node build. Run `npm run build` here after editing src/app.ts.",
+  "type": "module",
   "scripts": {
-    "build": "tsc -p .",
-    "watch": "tsc -p . --watch"
+    "build": "node build.mjs"
   },
   "devDependencies": {
+    "clean-css": "^5.3.3",
+    "html-minifier-terser": "^7.2.0",
+    "terser": "^5.36.0",
     "typescript": ">=5.6"
   }
 }

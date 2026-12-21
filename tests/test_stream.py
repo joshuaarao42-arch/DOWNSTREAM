@@ -1,4 +1,3 @@
-"""End-to-end test of the streaming download using local media (no internet needed)."""
 import functools
 import http.server
 import json
@@ -78,7 +77,6 @@ def test_stream_error(monkeypatch):
 
 
 class CookieGateHandler(http.server.SimpleHTTPRequestHandler):
-    """Serves files only when the session cookie is sent, like TikTok's CDN."""
     def do_GET(self):
         if "tt_chain_token=abc123" not in (self.headers.get("Cookie") or ""):
             self.send_error(403, "Forbidden")
@@ -91,9 +89,8 @@ class CookieGateHandler(http.server.SimpleHTTPRequestHandler):
 
 def test_session_cookies_reach_download(media_server, monkeypatch, tmp_path):
     import http.cookiejar
-    import shutil as sh
     src = media_server.replace("http://", "")
-    # reuse the media files on a cookie-protected server
+
     d = tmp_path / "gate"
     d.mkdir()
     for name in ("v.mp4", "a.m4a"):

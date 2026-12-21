@@ -1,4 +1,3 @@
-"""DOWNSTREAM API: FastAPI entry point (Vercel detects `app` in app/main.py)."""
 from __future__ import annotations
 
 import logging
@@ -72,7 +71,6 @@ async def api_inspect(body: InspectRequest, request: Request):
 
 @app.post("/api/download")
 async def api_download(body: DownloadRequest, request: Request):
-    """Fetches, merges and streams the file back in this one request (see downloader.py for the format)."""
     limiter.check(f"download:{client_ip(request)}", config.RATE_DOWNLOAD, config.RATE_WINDOW_SECONDS)
     validate_url(body.url)
     return StreamingResponse(
@@ -82,7 +80,6 @@ async def api_download(body: DownloadRequest, request: Request):
     )
 
 
-# Local development: serve the frontend. On Vercel, ./public is served by the CDN.
 if config.SERVE_STATIC and config.PUBLIC_DIR.is_dir():
     from fastapi.staticfiles import StaticFiles
     app.mount("/", StaticFiles(directory=config.PUBLIC_DIR, html=True), name="public")

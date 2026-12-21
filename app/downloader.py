@@ -1,4 +1,3 @@
-"""yt-dlp integration: metadata inspection, background downloads, cleanup."""
 from __future__ import annotations
 
 import asyncio
@@ -51,9 +50,6 @@ class UserFacingError(Exception):
         self.status = status
 
 
-# --------------------------------------------------------------------------- #
-# Helpers
-# --------------------------------------------------------------------------- #
 def friendly_error(exc: BaseException) -> UserFacingError:
     msg = str(exc).lower()
     table = [
@@ -104,7 +100,6 @@ def has_dedicated_extractor(url: str) -> bool:
 
 
 def _ensure_exec(path: Optional[str]) -> Optional[str]:
-    """Bundled binaries can lose their exec bit when packaged; copy to /tmp and chmod if so."""
     if not path or not Path(path).is_file():
         return None
     if os.access(path, os.X_OK):
@@ -122,14 +117,13 @@ def _ensure_exec(path: Optional[str]) -> Optional[str]:
 
 @lru_cache(maxsize=1)
 def ffmpeg_path() -> Optional[str]:
-    """System ffmpeg if present, otherwise the static build shipped by imageio-ffmpeg."""
     found = shutil.which("ffmpeg")
     if found:
         return found
     try:
         import imageio_ffmpeg
         return _ensure_exec(imageio_ffmpeg.get_ffmpeg_exe())
-    except Exception:  # noqa: BLE001
+    except Exception:
         log.warning("ffmpeg not available: merging and MP3 conversion will fail")
         return None
 
@@ -141,7 +135,7 @@ def cookies_file() -> Optional[str]:
     if config.YTDLP_COOKIES_B64:
         try:
             text = base64.b64decode(config.YTDLP_COOKIES_B64).decode("utf-8", "replace")
-        except Exception:  # noqa: BLE001
+        except Exception:
             log.warning("YTDLP_COOKIES_B64 is not valid base64")
     elif raw and ("\t" in raw or raw.startswith("# ")):
         text = raw
@@ -171,7 +165,7 @@ def base_opts(user_agent: Optional[str] = None) -> dict[str, Any]:
         "geo_bypass": True,
         "cachedir": False,
         "restrictfilenames": True,
-        # Never fall back to the generic extractor: blocks SSRF via arbitrary pages.
+
         "allowed_extractors": ["default", "-generic"],
         "http_headers": {"User-Agent": user_agent or random.choice(USER_AGENTS)},
     }
@@ -185,7 +179,6 @@ def base_opts(user_agent: Optional[str] = None) -> dict[str, Any]:
 
 
 def prepare_url(raw: str) -> tuple[str, str, str]:
-    """Validate and, for short links, resolve redirects safely. Returns (url, platform, ua)."""
     url, platform = validate_url(raw)
     ua = random.choice(USER_AGENTS)
     if not has_dedicated_extractor(url):
@@ -275,9 +268,6 @@ def format_selector(fmt: str, vertical: bool) -> dict[str, Any]:
             "postprocessors": [{"key": "FFmpegVideoRemuxer", "preferedformat": "mp4"}]}
 
 
-# --------------------------------------------------------------------------- #
-# Inspect
-# --------------------------------------------------------------------------- #
 def _inspect_sync(raw_url: str) -> dict:
     url, platform, ua = prepare_url(raw_url)
     try:
@@ -309,15 +299,6 @@ async def inspect(raw_url: str) -> dict:
         return await asyncio.wait_for(asyncio.to_thread(_inspect_sync, raw_url), config.INSPECT_TIMEOUT)
     except asyncio.TimeoutError as exc:
         raise UserFacingError("The platform took too long to respond. Please try again.", 504) from exc
-
-
-# --------------------------------------------------------------------------- #
-# Streaming download (stateless: one request does fetch → merge → send)
-# --------------------------------------------------------------------------- #
-# Wire format of POST /api/download (application/octet-stream):
-#   {"type":"progress", ...}\n   (repeated)       {"type":"ping"}\n  (keep-alive)
-#   {"type":"error","detail":"..."}\n              (then the stream ends)
-#   {"type":"file","filename":"...","size":N,"mime":"..."}\n  followed by exactly N bytes
 
 
 @dataclass
@@ -395,7 +376,6 @@ def _pp_hook(job: Job):
 
 
 def _resolve_raw(ydl, url: str) -> dict:
-    """Extract without processing, following url / playlist results to one video."""
     info = ydl.extract_info(url, download=False, process=False) or {}
     for _ in range(4):
         kind = info.get("_type", "video")
@@ -429,8 +409,8 @@ def _download_sync(job: Job) -> tuple[Path, str]:
     try:
         with yt_dlp.YoutubeDL(opts) as probe:
             info = _resolve_raw(probe, url)
-            # Platforms such as TikTok set cookies while extracting and refuse the
-            # media URL (HTTP 403) without them, so carry them into the download.
+
+
             session_cookies = list(probe.cookiejar)
         if info.get("is_live") or info.get("live_status") in ("is_live", "is_upcoming"):
             raise UserFacingError("Live streams and premieres can't be downloaded until they finish.")
@@ -463,7 +443,6 @@ def _download_sync(job: Job) -> tuple[Path, str]:
 
 
 def sweep_stale_tmp() -> None:
-    """Remove scratch folders left behind by crashed or timed-out requests."""
     if not config.DOWNLOAD_DIR.exists():
         return
     now = time.time()
@@ -512,7 +491,7 @@ async def download_stream(raw_url: str, fmt: str) -> AsyncIterator[bytes]:
                 emit("done", _download_sync(job))
             except UserFacingError as exc:
                 emit("error", exc.message)
-            except Exception as exc:  # noqa: BLE001
+            except Exception as exc:
                 log.exception("download failed")
                 emit("error", friendly_error(exc).message)
 
@@ -551,7 +530,7 @@ async def download_stream(raw_url: str, fmt: str) -> AsyncIterator[bytes]:
         if fut is not None and not fut.done():
             try:
                 await asyncio.wait_for(asyncio.shield(fut), timeout=10)
-            except Exception:  # noqa: BLE001
+            except Exception:
                 pass
         if acquired:
             sem.release()

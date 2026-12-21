@@ -1,4 +1,3 @@
-"""URL allowlisting (SSRF protection) and a small in-memory rate limiter."""
 from __future__ import annotations
 
 import ipaddress
@@ -13,7 +12,7 @@ from fastapi import HTTPException, Request
 
 from . import config
 
-# host suffix -> platform key
+
 ALLOWED_DOMAINS: dict[str, str] = {
     "tiktok.com": "tiktok",
     "facebook.com": "facebook",
@@ -33,7 +32,7 @@ _HOST_RE = re.compile(r"^[a-z0-9.-]+$")
 
 
 class UnsafeURL(ValueError):
-    """Raised when a URL is not on the allowlist or is malformed."""
+    pass
 
 
 def platform_for_host(host: str) -> str | None:
@@ -45,7 +44,6 @@ def platform_for_host(host: str) -> str | None:
 
 
 def validate_url(raw: str) -> tuple[str, str]:
-    """Return (normalised_url, platform) or raise UnsafeURL."""
     if not isinstance(raw, str):
         raise UnsafeURL("URL must be a string.")
     url = raw.strip()
@@ -90,16 +88,11 @@ def validate_url(raw: str) -> tuple[str, str]:
 
 
 class _NoRedirect(urllib.request.HTTPRedirectHandler):
-    def redirect_request(self, *args, **kwargs):  # noqa: D401
+    def redirect_request(self, *args, **kwargs):
         return None
 
 
 def resolve_short_link(url: str, user_agent: str, max_hops: int = 5) -> str:
-    """Follow redirects manually, re-validating every hop against the allowlist.
-
-    Used for short links (e.g. fb.watch) that yt-dlp only handles via its
-    generic extractor, which we disable to prevent SSRF.
-    """
     opener = urllib.request.build_opener(_NoRedirect)
     current = url
     for _ in range(max_hops):
@@ -117,9 +110,6 @@ def resolve_short_link(url: str, user_agent: str, max_hops: int = 5) -> str:
     return current
 
 
-# --------------------------------------------------------------------------- #
-# Rate limiting
-# --------------------------------------------------------------------------- #
 class RateLimiter:
     def __init__(self) -> None:
         self._hits: dict[str, deque[float]] = defaultdict(deque)
