@@ -58,7 +58,10 @@ class UserFacingError(Exception):
 def friendly_error(exc: BaseException) -> UserFacingError:
     msg = str(exc).lower()
     table = [
-        (("private", "login required", "log in", "sign in to confirm", "requested content is not available", "rate-limit reached"),
+        (("not a bot", "sign in to confirm you"),
+         "YouTube is blocking this server with a bot check. The site owner needs to add YouTube cookies "
+         "(YTDLP_COOKIES_B64). See the README.", 503),
+        (("private", "login required", "log in", "requested content is not available", "rate-limit reached"),
          "This video is private or requires login. Only public videos can be downloaded.", 403),
         (("age-restricted", "age restricted", "confirm your age", "inappropriate for some users", "age-gated"),
          "This video is age-restricted and can't be downloaded without an account.", 403),
@@ -135,25 +138,69 @@ def ffmpeg_path() -> Optional[str]:
         return None
 
 
-@lru_cache(maxsize=1)
-def deno_path() -> Optional[str]:
-    """Deno runtime (installed by the `deno` pip package) used by yt-dlp for YouTube."""
+_deno_cache: Optional[str] = None
+_deno_lock = threading.Lock()
+
+
+def deno_path(download: bool = False) -> Optional[str]:
+    """Deno runtime used by yt-dlp for YouTube.
+
+    Looks for an installed binary first (local dev, Docker). Vercel's Python bundle
+    drops pip-installed executables, so with download=True we fetch the official
+    release into /tmp once per instance (about 40 MB, a few seconds on a cold start).
+    """
+    global _deno_cache
+    if _deno_cache and Path(_deno_cache).is_file():
+        return _deno_cache
     found = shutil.which("deno")
+    if not found:
+        try:
+            import deno
+            found = _ensure_exec(deno.find_deno_bin())
+        except Exception:  # noqa: BLE001
+            found = None
+    if not found:
+        for entry in sys.path:
+            found = _ensure_exec(str(Path(entry) / "bin" / "deno")) if entry else None
+            if found:
+                break
+    if not found and download:
+        found = _download_deno()
     if found:
-        return found
-    try:
-        import deno
-        found = _ensure_exec(deno.find_deno_bin())
-        if found:
-            return found
-    except Exception:  # noqa: BLE001
-        pass
-    for entry in sys.path:  # e.g. a vendored "--target" layout: <site>/bin/deno
-        cand = _ensure_exec(str(Path(entry) / "bin" / "deno")) if entry else None
-        if cand:
-            return cand
-    log.warning("deno not available: some YouTube formats may be missing")
-    return None
+        _deno_cache = found
+    return found
+
+
+def _download_deno() -> Optional[str]:
+    import platform
+    import urllib.request
+    import zipfile
+
+    arch = {"x86_64": "x86_64", "amd64": "x86_64", "aarch64": "aarch64", "arm64": "aarch64"}.get(platform.machine().lower())
+    if sys.platform != "linux" or not arch:
+        return None
+    dest_dir = Path(tempfile.gettempdir()) / "downstream-bin"
+    dest = dest_dir / "deno"
+    with _deno_lock:
+        if dest.is_file() and os.access(dest, os.X_OK):
+            return str(dest)
+        url = (f"https://github.com/denoland/deno/releases/download/v{config.DENO_VERSION}/"
+               f"deno-{arch}-unknown-linux-gnu.zip")
+        try:
+            dest_dir.mkdir(parents=True, exist_ok=True)
+            zpath = dest_dir / "deno.zip"
+            started = time.monotonic()
+            with urllib.request.urlopen(url, timeout=30) as resp, zpath.open("wb") as fh:
+                shutil.copyfileobj(resp, fh, 1024 * 1024)
+            with zipfile.ZipFile(zpath) as zf:
+                zf.extract("deno", dest_dir)
+            zpath.unlink(missing_ok=True)
+            dest.chmod(0o755)
+            log.info("downloaded deno %s in %.1fs", config.DENO_VERSION, time.monotonic() - started)
+            return str(dest)
+        except Exception as exc:  # noqa: BLE001
+            log.warning("could not download deno (%s): some YouTube formats may be missing", exc)
+            return None
 
 
 @lru_cache(maxsize=1)
@@ -212,6 +259,8 @@ def prepare_url(raw: str) -> tuple[str, str, str]:
     """Validate and, for short links, resolve redirects safely. Returns (url, platform, ua)."""
     url, platform = validate_url(raw)
     ua = random.choice(USER_AGENTS)
+    if platform == "youtube":
+        deno_path(download=True)
     if not has_dedicated_extractor(url):
         url = resolve_short_link(url, ua)
         url, platform = validate_url(url)
@@ -451,8 +500,11 @@ def _download_sync(job: Job) -> tuple[Path, str]:
     job.state, job.message, job.progress = "downloading", "Connecting to platform…", 2.0
     job.push(force=True)
     try:
-        with yt_dlp.YoutubeDL(opts) as ydl:
-            info = _resolve_raw(ydl, url)
+        with yt_dlp.YoutubeDL(opts) as probe:
+            info = _resolve_raw(probe, url)
+            # Platforms such as TikTok set cookies while extracting and refuse the
+            # media URL (HTTP 403) without them, so carry them into the download.
+            session_cookies = list(probe.cookiejar)
         if info.get("is_live") or info.get("live_status") in ("is_live", "is_upcoming"):
             raise UserFacingError("Live streams and premieres can't be downloaded until they finish.")
         duration = info.get("duration") or 0
@@ -467,6 +519,8 @@ def _download_sync(job: Job) -> tuple[Path, str]:
         job.message = "Downloading…"
         job.push(force=True)
         with yt_dlp.YoutubeDL({**opts, **format_selector(job.fmt, vertical)}) as ydl:
+            for cookie in session_cookies:
+                ydl.cookiejar.set_cookie(cookie)
             ydl.process_ie_result(info, download=True)
     except (DownloadError, ExtractorError) as exc:
         if job.cancel.is_set():

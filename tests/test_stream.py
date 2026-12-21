@@ -75,3 +75,54 @@ def test_stream_error(monkeypatch):
         r = c.post("/api/download", json={"url": "https://youtu.be/x", "format": "720p"})
         msgs, _ = parse(r.content)
         assert msgs[-1] == {"type": "error", "detail": "This video is private."}
+
+
+class CookieGateHandler(http.server.SimpleHTTPRequestHandler):
+    """Serves files only when the session cookie is sent, like TikTok's CDN."""
+    def do_GET(self):
+        if "tt_chain_token=abc123" not in (self.headers.get("Cookie") or ""):
+            self.send_error(403, "Forbidden")
+            return
+        super().do_GET()
+
+    def log_message(self, *args):
+        pass
+
+
+def test_session_cookies_reach_download(media_server, monkeypatch, tmp_path):
+    import http.cookiejar
+    import shutil as sh
+    src = media_server.replace("http://", "")
+    # reuse the media files on a cookie-protected server
+    d = tmp_path / "gate"
+    d.mkdir()
+    for name in ("v.mp4", "a.m4a"):
+        import urllib.request
+        urllib.request.urlretrieve(f"http://{src}/{name}", d / name)
+    srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(CookieGateHandler, directory=str(d)))
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    base = f"http://127.0.0.1:{srv.server_address[1]}"
+    info = {"id": "tt1", "title": "TikTok clip", "extractor": "tiktok", "extractor_key": "TikTok",
+            "webpage_url": "https://www.tiktok.com/@u/video/1", "original_url": "https://www.tiktok.com/@u/video/1",
+            "duration": 3, "width": 720, "height": 1280,
+            "formats": [{"format_id": "h264", "url": f"{base}/v.mp4", "ext": "mp4", "vcodec": "avc1",
+                         "acodec": "none", "width": 720, "height": 1280, "protocol": "http"},
+                        {"format_id": "aac", "url": f"{base}/a.m4a", "ext": "m4a", "vcodec": "none",
+                         "acodec": "mp4a.40.2", "protocol": "http"}]}
+
+    def resolve_with_cookie(ydl, url):
+        ydl.cookiejar.set_cookie(http.cookiejar.Cookie(
+            0, "tt_chain_token", "abc123", None, False, "127.0.0.1", False, False, "/", True,
+            False, None, False, None, None, {}))
+        return dict(info)
+
+    monkeypatch.setattr(downloader, "prepare_url", lambda u: (u, "tiktok", "ua"))
+    monkeypatch.setattr(downloader, "_resolve_raw", resolve_with_cookie)
+    try:
+        with TestClient(app) as c:
+            r = c.post("/api/download", json={"url": "https://www.tiktok.com/@u/video/1", "format": "best"})
+            msgs, data = parse(r.content)
+            assert msgs[-1]["type"] == "file", msgs[-1]
+            assert len(data) == msgs[-1]["size"] > 10_000
+    finally:
+        srv.shutdown()

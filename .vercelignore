@@ -1,0 +1,4 @@
+tests/
+web/node_modules/
+.venv/
+**/__pycache__/

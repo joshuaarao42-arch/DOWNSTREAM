@@ -1,6 +1,7 @@
 """DOWNSTREAM API: FastAPI entry point (Vercel detects `app` in app/main.py)."""
 from __future__ import annotations
 
+import asyncio
 import logging
 import shutil
 from contextlib import asynccontextmanager
@@ -59,8 +60,10 @@ async def _unsafe(_req: Request, exc: UnsafeURL):
 
 @app.get("/api/health")
 async def health():
+    # The page pings this on load, so a cold instance fetches Deno before the user hits Fetch.
+    deno = await asyncio.to_thread(deno_path, True)
     return {"status": "ok", "yt_dlp": yt_dlp.version.__version__,
-            "ffmpeg": bool(ffmpeg_path()), "deno": bool(deno_path()),
+            "ffmpeg": bool(ffmpeg_path()), "deno": bool(deno),
             "cookies": bool(config.YTDLP_COOKIES or config.YTDLP_COOKIES_B64),
             "max_filesize_mb": config.MAX_FILESIZE_MB}
 

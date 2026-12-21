@@ -52,3 +52,5 @@ TRUST_PROXY = _bool("TRUST_PROXY", True)
 YTDLP_COOKIES = os.getenv("YTDLP_COOKIES", "")
 YTDLP_COOKIES_B64 = os.getenv("YTDLP_COOKIES_B64", "")
 YTDLP_PROXY = os.getenv("YTDLP_PROXY", "")
+# Deno release fetched at runtime when no deno binary is bundled (Vercel).
+DENO_VERSION = os.getenv("DENO_VERSION", "2.9.8").lstrip("v")

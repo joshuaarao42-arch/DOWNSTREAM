@@ -78,6 +78,7 @@ Set in **Vercel → Project → Settings → Environment Variables**, then redep
 | Variable | Default | Meaning |
 |---|---|---|
 | `YTDLP_COOKIES_B64` | (empty) | Base64 of a `cookies.txt` file (see below) |
+| `DENO_VERSION` | 2.9.8 | Deno release downloaded at runtime for YouTube |
 | `YTDLP_PROXY` | (empty) | Outbound proxy for yt-dlp, e.g. `socks5://user:pass@host:1080` |
 | `RATE_INSPECT` / `RATE_DOWNLOAD` | 20 / 8 | Requests per minute per IP (per instance) |
 | `ALLOWED_ORIGINS` | `*` | CORS; only matters if another site calls this API |
@@ -92,8 +93,10 @@ Set in **Vercel → Project → Settings → Environment Variables**, then redep
   2. Base64 it: `base64 -w0 cookies.txt` (macOS: `base64 -i cookies.txt`; Windows PowerShell:
      `[Convert]::ToBase64String([IO.File]::ReadAllBytes("cookies.txt"))`).
   3. Paste the result into `YTDLP_COOKIES_B64` on Vercel and redeploy. `/api/health` will show `"cookies":true`.
-- **`"deno":false` in /api/health.** YouTube may then offer fewer formats. Redeploy with
-  **Clear build cache**; the `deno` pip package provides the binary.
+- **`"deno":false` in /api/health.** Vercel's Python bundle drops pip-installed programs, so the
+  server downloads the official Deno release (about 40 MB) into `/tmp` the first time an instance
+  needs it. If this shows `false`, the download failed; check the function logs. Pin another
+  version with the `DENO_VERSION` environment variable.
 - **A platform suddenly breaks.** Redeploy (with build cache cleared) to pull the newest yt-dlp.
 - **Download fails near the end of long videos.** It hit the 300 s limit. Use a lower quality,
   or raise the limits on Vercel Pro (see above).
