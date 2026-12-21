@@ -1,0 +1,7 @@
+fastapi==0.168.3
+uvicorn==0.54.0
+pydantic==2.13.5
+# yt-dlp + Deno JS runtime (needed for YouTube), kept current on every deploy
+yt-dlp[default,deno]>=2026.12.12
+# Static ffmpeg binary, so no system install is needed (Vercel has none)
+imageio-ffmpeg==0.6.0

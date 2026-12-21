@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none" role="img" aria-label="DOWNSTREAM">
+  <defs>
+    <linearGradient id="ds-g" x1="8" y1="6" x2="56" y2="58" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#94B9CC"/>
+      <stop offset="1" stop-color="#6DABC4"/>
+    </linearGradient>
+  </defs>
+  <!-- platform orbit rings -->
+  <ellipse cx="32" cy="32" rx="29" ry="12" transform="rotate(-28 32 32)" stroke="#94B9CC" stroke-width="2" opacity=".7"/>
+  <ellipse cx="32" cy="32" rx="29" ry="12" transform="rotate(28 32 32)" stroke="#658689" stroke-width="1.6" opacity=".45"/>
+  <circle cx="57.5" cy="18.5" r="2.6" fill="#6DABC4"/>
+  <circle cx="7" cy="45" r="2.2" fill="#658689"/>
+  <!-- play badge -->
+  <circle cx="32" cy="32" r="19" fill="url(#ds-g)"/>
+  <circle cx="32" cy="32" r="19" stroke="#F5EFEA" stroke-opacity=".55" stroke-width="1.5"/>
+  <!-- flowing downstream arrow -->
+  <path d="M26 17c6 3 -2 9 4 13c4 2.6 4 5.5 2 8.5" stroke="#F5EFEA" stroke-width="3.2" stroke-linecap="round" fill="none"/>
+  <path d="M26.2 36.2l5.8 7.3l6.4-6.6" stroke="#F5EFEA" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <path d="M37 22.5v7.2l5.6-3.6z" fill="#F5EFEA"/>
+</svg>
