@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 380" role="img" aria-label="The browser sends one POST to /api/download. The Vercel function answers on the same connection with progress lines, a file header, then the raw file bytes.">
+  <defs>
+    <clipPath id="card"><rect width="1200" height="380" rx="22"/></clipPath>
+    <clipPath id="lane"><rect x="290" y="60" width="600" height="270"/></clipPath>
+  </defs>
+  <style>
+    text{font-family:Inter,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif;fill:#1F2D2E}
+    .m{font-family:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:20px}
+    .q{fill:#4E6D70;font-size:20px}
+    .req{animation:go 10s ease-in-out infinite}
+    @keyframes go{0%{transform:translateX(-330px)}14%,100%{transform:translateX(620px)}}
+    .res{animation:back 10s linear infinite}
+    @keyframes back{0%,14%{transform:translateX(610px)}96%,100%{transform:translateX(-1160px)}}
+    .cur{fill:none;stroke:#6DABC4;stroke-opacity:.6;stroke-width:3;stroke-linecap:round;stroke-dasharray:26 34;animation:flow 1.4s linear infinite}
+    @keyframes flow{to{stroke-dashoffset:-60}}
+    @media (prefers-reduced-motion:reduce){.req,.res,.cur{animation:none}.req{transform:translateX(150px)}}
+  </style>
+  <g clip-path="url(#card)">
+    <rect width="1200" height="380" fill="#F5EFEA"/>
+    <text class="q" x="590" y="66" text-anchor="middle">one request</text>
+    <path d="M290 114H890" stroke="#DCD3CE" stroke-width="3"/>
+    <path d="M290 230H890" stroke="#94B9CC" stroke-opacity=".34" stroke-width="84"/>
+    <path class="cur" d="M890 198H290"/><path class="cur" d="M890 262H290" style="animation-duration:2.2s"/>
+    <text class="q" x="590" y="316" text-anchor="middle">one streamed response</text>
+    <g clip-path="url(#lane)">
+      <g class="req"><rect x="290" y="92" width="290" height="44" rx="10" fill="#1F2D2E"/><text class="m" x="435" y="121" text-anchor="middle" style="fill:#F5EFEA">POST /api/download</text></g>
+      <g class="res">
+        <g fill="#fff" stroke="#DCD3CE" stroke-width="2"><rect x="300" y="207" width="150" height="46" rx="10"/><rect x="470" y="207" width="210" height="46" rx="10"/><rect x="700" y="207" width="210" height="46" rx="10"/><rect x="930" y="207" width="130" height="46" rx="10"/></g>
+        <text class="m" x="375" y="237" text-anchor="middle">connecting</text><text class="m" x="575" y="237" text-anchor="middle">downloading 42%</text><text class="m" x="805" y="237" text-anchor="middle">downloading 98%</text><text class="m" x="995" y="237" text-anchor="middle">merging</text>
+        <rect x="1080" y="207" width="150" height="46" rx="10" fill="#1F2D2E"/><text class="m" x="1155" y="237" text-anchor="middle" style="fill:#F5EFEA">file header</text>
+        <rect x="1250" y="207" width="190" height="46" rx="10" fill="#6DABC4"/><text class="m" x="1345" y="237" text-anchor="middle">raw bytes</text>
+      </g>
+    </g>
+    <g fill="#fff" stroke="#DCD3CE" stroke-width="2"><rect x="40" y="70" width="250" height="240" rx="16"/><rect x="890" y="70" width="270" height="240" rx="16"/></g>
+    <text x="165" y="124" font-size="27" font-weight="700" text-anchor="middle">Your browser</text>
+    <text class="q" x="165" y="188" text-anchor="middle">shows live progress</text><text class="q" x="165" y="222" text-anchor="middle">saves the file</text>
+    <text x="1025" y="124" font-size="27" font-weight="700" text-anchor="middle">Vercel Function</text>
+    <text class="q" x="1025" y="178" text-anchor="middle">yt-dlp downloads</text><text class="q" x="1025" y="212" text-anchor="middle">ffmpeg merges</text><text class="q" x="1025" y="246" text-anchor="middle">/tmp is wiped after</text>
+  </g>
+</svg>
