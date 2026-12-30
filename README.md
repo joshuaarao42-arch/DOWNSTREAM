@@ -82,7 +82,7 @@ Or from a terminal: `npm i -g vercel && vercel --prod` inside the folder.
 
 ## Run locally
 
-Needs Python 3.10+. ffmpeg installs through pip.
+Needs Python 3.11+. ffmpeg installs through pip.
 
 ```bash
 python -m venv .venv
