@@ -498,16 +498,18 @@ async def download_stream(raw_url: str, fmt: str) -> AsyncIterator[bytes]:
         fut = loop.run_in_executor(None, worker)
         deadline = time.monotonic() + config.DOWNLOAD_TIMEOUT
         while True:
+            wait = min(8.0, max(0.05, deadline - time.monotonic()))
             try:
-                kind, payload = await asyncio.wait_for(queue.get(), timeout=8)
+                kind, payload = await asyncio.wait_for(queue.get(), timeout=wait)
             except asyncio.TimeoutError:
-                if time.monotonic() > deadline:
-                    job.cancel.set()
-                    yield _line({"type": "error", "detail": "This video took too long to prepare. Try a lower quality."})
-                    return
-                yield _line({"type": "ping"})
-                continue
-            if kind == "progress":
+                kind, payload = "ping", {"type": "ping"}
+            # Checked on every message: a slow download that keeps reporting
+            # progress must still stop at the deadline.
+            if kind in ("ping", "progress") and time.monotonic() >= deadline:
+                job.cancel.set()
+                yield _line({"type": "error", "detail": "This video took too long to prepare. Try a lower quality."})
+                return
+            if kind in ("ping", "progress"):
                 yield _line(payload)
             elif kind == "error":
                 yield _line({"type": "error", "detail": payload})
