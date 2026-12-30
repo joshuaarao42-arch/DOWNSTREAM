@@ -132,6 +132,7 @@ Set in **Vercel → Project → Settings → Environment Variables**, then redep
 | `YTDLP_COOKIES_B64` | (empty) | Base64 of a `cookies.txt` file (see below) |
 | `YTDLP_PROXY` | (empty) | Outbound proxy for yt-dlp, e.g. `socks5://user:pass@host:1080` |
 | `RATE_INSPECT` / `RATE_DOWNLOAD` | 20 / 8 | Requests per minute per IP (per instance) |
+| `TRUST_PROXY` | `true` | Read the visitor's IP from `X-Forwarded-For` (last entry). Set to `false` if the app is reachable without a proxy in front |
 | `ALLOWED_ORIGINS` | `*` | CORS; only matters if another site calls this API |
 | `MAX_FILESIZE_MB`, `DOWNLOAD_TIMEOUT`, `MAX_DURATION_SECONDS`, `MAX_CONCURRENT_DOWNLOADS` | see Limits below | Limits |
 
