@@ -145,7 +145,9 @@ limiter = RateLimiter()
 
 def client_ip(request: Request) -> str:
     if config.TRUST_PROXY:
-        fwd = request.headers.get("x-forwarded-for")
-        if fwd:
-            return fwd.split(",")[0].strip()
+        # Proxies append the address they saw, so only the last entry is trustworthy.
+        # Earlier entries can be made up by the client to dodge the rate limit.
+        hops = [h.strip() for h in ",".join(request.headers.getlist("x-forwarded-for")).split(",") if h.strip()]
+        if hops:
+            return hops[-1]
     return request.client.host if request.client else "unknown"
