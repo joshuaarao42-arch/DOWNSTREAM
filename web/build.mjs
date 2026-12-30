@@ -2,7 +2,6 @@ import { execFileSync } from "node:child_process";
 import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { minify as minifyJs } from "terser";
 import CleanCSS from "clean-css";
-import { minify as minifyHtml } from "html-minifier-terser";
 
 const out = "../public";
 const tmp = ".build";
@@ -28,15 +27,12 @@ const css = new CleanCSS({ level: 2 }).minify(readFileSync("styles.css", "utf8")
 if (css.errors.length) throw new Error(css.errors.join("\n"));
 writeFileSync(`${out}/styles.css`, css.styles);
 
-const html = await minifyHtml(readFileSync("index.html", "utf8"), {
-  collapseWhitespace: true,
-  conservativeCollapse: true,
-  removeComments: true,
-  minifyCSS: true,
-  minifyJS: true,
-  removeRedundantAttributes: true,
-  useShortDoctype: true,
-});
+// index.html has no <pre>, <textarea> or inline scripts, so dropping comments
+// and indentation is enough. No HTML minifier dependency is needed.
+const html = readFileSync("index.html", "utf8")
+  .replace(/<!--[\s\S]*?-->/g, "")
+  .replace(/\s*\n\s*/g, "\n")
+  .trim();
 writeFileSync(`${out}/index.html`, html);
 
 cpSync("favicon.svg", `${out}/favicon.svg`);
